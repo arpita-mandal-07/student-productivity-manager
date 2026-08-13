@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}
+My Tasks - Student Productivity Manager
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>My Tasks</h2>
+        <p class="subtitle">Stay organized and get things done.</p>
+    </div>
+</div>
+<div class="summary-grid">
+
+    <div class="summary-card">
+        <span class="summary-label">Total Tasks</span>
+        <strong class="summary-number">{{ total_tasks }}</strong>
+    </div>
+
+    <div class="summary-card">
+        <span class="summary-label">Pending</span>
+        <strong class="summary-number">{{ pending_tasks }}</strong>
+    </div>
+
+    <div class="summary-card">
+        <span class="summary-label">Completed</span>
+        <strong class="summary-number">{{ completed_tasks }}</strong>
+    </div>
+
+</div>
+
+<section class="add-task-section">
+
+    <h3>Add New Task</h3>
+
+    <form method="POST" class="task-form">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">Add Task</button>
+    </form>
+
+</section>
+
+
+<section class="tasks-section">
+
+    <div class="section-header">
+        <h3>Your Tasks</h3>
+        <span class="task-count">{{ tasks|length }}</span>
+    </div>
+    <div class="task-filters">
+
+    <a href="{% url 'task_list' %}"
+       class="{% if not request.GET.status %}active{% endif %}">
+        All
+    </a>
+
+    <a href="{% url 'task_list' %}?status=pending"
+       class="{% if request.GET.status == 'pending' %}active{% endif %}">
+        Pending
+    </a>
+
+    <a href="{% url 'task_list' %}?status=completed"
+       class="{% if request.GET.status == 'completed' %}active{% endif %}">
+        Completed
+    </a>
+
+    </div>
+    <form method="GET" class="search-form">
+
+    <input
+        type="text"
+        name="q"
+        placeholder="Search tasks..."
+        value="{{ search_query }}"
+    >
+
+    {% if request.GET.status %}
+        <input
+            type="hidden"
+            name="status"
+            value="{{ request.GET.status }}"
+        >
+    {% endif %}
+
+    <button type="submit">Search</button>
+
+</form>
+
+
+    <div class="task-list">
+
+        {% for task in tasks %}
+
+            <article class="task-card {% if task.completed %}completed{% endif %}">
+
+                <div class="task-card-header">
+
+                    <h3 class="{% if task.completed %}completed-title{% endif %}">
+                        {{ task.title }}
+                    </h3>
+
+                    {% if task.completed %}
+                        <span class="status completed-status">
+                            Completed
+                        </span>
+                    {% else %}
+                        <span class="status pending-status">
+                            Pending
+                        </span>
+                    {% endif %}
+
+                </div>
+
+
+                {% if task.description %}
+                    <p class="task-description">
+                        {{ task.description }}
+                    </p>
+                {% endif %}
+
+
+                <div class="task-meta">
+
+                    <span class="priority-badge priority-{{ task.priority }}">
+                        {{ task.get_priority_display }}
+                    </span>
+
+                    {% if task.due_date %}
+                        <span>
+                            Due: {{ task.due_date }}
+                        </span>
+                    {% endif %}
+
+                </div>
+
+
+                <div class="task-actions">
+
+                    {% if task.completed %}
+
+                        <a href="{% url 'toggle_task' task.id %}">
+                            Mark Pending
+                        </a>
+
+                    {% else %}
+
+                        <a href="{% url 'toggle_task' task.id %}">
+                            Mark Complete
+                        </a>
+
+                    {% endif %}
+
+
+                    <a href="{% url 'edit_task' task.id %}">
+                        Edit
+                    </a>
+
+
+                    <a href="{% url 'delete_task' task.id %}"
+                       class="delete-link"
+                       onclick="return confirm('Are you sure you want to delete this task?');">
+                        Delete
+                    </a>
+
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <div class="empty-state">
+
+                <h3>No tasks yet 🎯</h3>
+
+                <p>
+                    Create your first task above and start getting things done.
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}
